@@ -1,13 +1,18 @@
 package com.rest.service;
 
+import com.rest.dto.MenuInventoryResponse;
 import com.rest.dto.PlaceOrderRequest;
+import com.rest.dto.StockDeductionRequest;
 import com.rest.entities.Order;
 import com.rest.entities.OrderItem;
 import com.rest.entities.RestaurantTable;
 import com.rest.repository.OrderRepository;
 import com.rest.repository.RestaurantTableRepository;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,14 +22,18 @@ public class OrderService {
 
     private final OrderRepository orderRepo;
     private final RestaurantTableRepository tableRepository;
-
-
-    public OrderService(OrderRepository orderRepo, RestaurantTableRepository tableRepository) {
+    private final MenuInventoryService menuInventoryService;
+    private final StockService stockService;
+    
+    public OrderService(OrderRepository orderRepo, RestaurantTableRepository tableRepository, MenuInventoryService menuInventoryService, InventoryService inventoryService, StockService stockService) {
         this.orderRepo = orderRepo;
         this.tableRepository = tableRepository;
+        this.menuInventoryService = menuInventoryService;
+        this.stockService = stockService;
     }
 
     // 🔥 PLACE ORDER
+    @Transactional
     public Order placeOrder(PlaceOrderRequest req) {
 
         Order order = new Order();
@@ -78,7 +87,9 @@ public class OrderService {
     }
 
     // 🔥 UPDATE STATUS
-    public Order updateStatus(Long id, String status) {
+
+    @Transactional
+    public Order updateStatus(Long id, String status,String username) {
 
         Order order = orderRepo.findById(id).orElse(null);
 
@@ -91,10 +102,36 @@ public class OrderService {
                 tableRepository.save(table);
             }
 
-            return orderRepo.save(order);
+             orderRepo.save(order);
+            if (status.equalsIgnoreCase("PAID")) {
+                deduckStockFromOrder(order,username);
+            }
         }
 
         return null;
+    }
+
+    private void deduckStockFromOrder(Order order,String username) {
+        for (OrderItem item : order.getItems()) {
+
+            List<MenuInventoryResponse> recipe =
+                    menuInventoryService.getByMenuItem(item.getMenuItemId());
+
+            for (MenuInventoryResponse ingredient : recipe) {
+
+                BigDecimal qtyToDeduct =
+                        ingredient.getQuantityRequired()
+                                .multiply(BigDecimal.valueOf(item.getQuantity()));
+
+                StockDeductionRequest request = new StockDeductionRequest();
+
+                request.setInventoryId(ingredient.getInventoryId());
+                request.setQuantity(qtyToDeduct);
+                request.setOrderId(order.getId());
+
+                stockService.deductStock(request,username);
+            }
+        }
     }
 
     // 🔥 DELETE

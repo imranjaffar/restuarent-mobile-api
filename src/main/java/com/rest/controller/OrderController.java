@@ -8,6 +8,7 @@ import com.rest.service.OrderService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -51,6 +52,7 @@ public class OrderController {
     // 🔥 PLACE ORDER
     @PostMapping("/place")
     public Order placeOrder(@RequestBody PlaceOrderRequest req) {
+
         return service.placeOrder(req);
     }
 
@@ -64,8 +66,9 @@ public class OrderController {
 
     // 🔥 UPDATE STATUS
     @PostMapping("/status")
-    public Order updateStatus(@RequestBody UpdateStatusRequest req) {
-        return service.updateStatus(req.getId(), req.getStatus());
+    public Order updateStatus(@RequestBody UpdateStatusRequest req, Authentication authentication) {
+
+        return service.updateStatus(req.getId(), req.getStatus(),authentication.getName());
     }
 
     // 🔥 DELETE
