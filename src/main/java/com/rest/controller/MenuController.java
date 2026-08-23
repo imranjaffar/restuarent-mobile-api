@@ -5,6 +5,7 @@ import com.rest.repository.MenuItemRepository;
 import com.rest.service.MenuService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,7 +32,7 @@ public class MenuController {
             @RequestParam(defaultValue = "10") int size
     ) {
         Pageable pageable =
-                PageRequest.of(page, size);
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return repo
                 .findAll(pageable)

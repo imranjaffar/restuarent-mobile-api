@@ -5,6 +5,7 @@ import com.rest.entities.MenuItem;
 import com.rest.repository.MenuItemRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,8 @@ public class MenuService {
     }
 
     public MenuItem add(MenuItem item) {
+        item.setAvailable(true);
+        item.setCreatedAt(LocalDateTime.now());
         return repo.save(item);
     }
 
