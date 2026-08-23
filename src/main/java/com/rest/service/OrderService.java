@@ -1,8 +1,6 @@
 package com.rest.service;
 
-import com.rest.dto.MenuInventoryResponse;
-import com.rest.dto.PlaceOrderRequest;
-import com.rest.dto.StockDeductionRequest;
+import com.rest.dto.*;
 import com.rest.entities.Order;
 import com.rest.entities.OrderItem;
 import com.rest.entities.RestaurantTable;
@@ -138,4 +136,169 @@ public class OrderService {
     public void delete(Long id) {
         orderRepo.deleteById(id);
     }
+    @Transactional
+    public Order updateOrder(
+            Long orderId,
+            UpdateOrderRequest req,
+            String username) {
+
+        // ==========================
+        // FIND ORDER
+        // ==========================
+
+        Order order = orderRepo.findById(orderId)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Order not found"
+                        )
+                );
+
+        // ==========================
+        // PREVENT EDITING PAID ORDER
+        // ==========================
+
+        if ("PAID".equalsIgnoreCase(order.getStatus())) {
+            throw new RuntimeException(
+                    "Paid order cannot be modified"
+            );
+        }
+
+        // ==========================
+        // VALIDATE ITEMS
+        // ==========================
+
+        if (req.getItems() == null ||
+                req.getItems().isEmpty()) {
+
+            throw new RuntimeException(
+                    "Order must contain at least one item"
+            );
+        }
+
+        // ==========================
+        // UPDATE ORDER TYPE
+        // ==========================
+
+        if (req.getType() != null &&
+                !req.getType().trim().isEmpty()) {
+
+            order.setType(req.getType());
+        }
+
+        // ==========================
+        // UPDATE TABLE
+        // ==========================
+
+        RestaurantTable oldTable = order.getTable();
+
+        RestaurantTable newTable = null;
+
+        if (req.getTableId() != null) {
+
+            newTable = tableRepository
+                    .findById(req.getTableId())
+                    .orElseThrow(() ->
+                            new RuntimeException(
+                                    "Table not found"
+                            )
+                    );
+        }
+
+        // If table has changed
+        if (oldTable != null &&
+                (newTable == null ||
+                        !oldTable.getId()
+                                .equals(newTable.getId()))) {
+
+            // Free old table
+            oldTable.setStatus("AVAILABLE");
+
+            tableRepository.save(oldTable);
+        }
+
+        // Assign new table
+        if (newTable != null) {
+
+            newTable.setStatus("OCCUPIED");
+
+            tableRepository.save(newTable);
+
+            order.setTable(newTable);
+
+        } else {
+
+            order.setTable(null);
+        }
+
+        // ==========================
+        // REMOVE OLD ORDER ITEMS
+        // ==========================
+
+        order.getItems().clear();
+
+        // ==========================
+        // ADD UPDATED ORDER ITEMS
+        // ==========================
+
+        List<OrderItem> items = new ArrayList<>();
+
+        double total = 0;
+
+        for (OrderItemRequest i : req.getItems()){
+
+            if (i.getQty() == null ||
+                    i.getQty() <= 0) {
+
+                throw new RuntimeException(
+                        "Invalid quantity for item"
+                );
+            }
+
+            if (i.getPrice() == null ||
+                    i.getPrice() < 0) {
+
+                throw new RuntimeException(
+                        "Invalid price for item"
+                );
+            }
+
+            OrderItem item = new OrderItem();
+
+            // This is the MENU ITEM ID
+            item.setMenuItemId(i.getId());
+
+            item.setName(i.getName());
+
+            item.setQuantity(i.getQty());
+
+            item.setPrice(i.getPrice());
+
+            item.setOrder(order);
+
+            total +=
+                    i.getQty() * i.getPrice();
+
+            items.add(item);
+        }
+
+        // ==========================
+        // SET UPDATED ITEMS
+        // ==========================
+
+
+        order.getItems().addAll(items);
+
+        // ==========================
+        // UPDATE TOTAL
+        // ==========================
+
+        order.setTotalAmount(total);
+
+        // ==========================
+        // SAVE
+        // ==========================
+
+        return orderRepo.save(order);
+    }
+
 }

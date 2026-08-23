@@ -1,6 +1,7 @@
 package com.rest.controller;
 
 import com.rest.dto.PlaceOrderRequest;
+import com.rest.dto.UpdateOrderRequest;
 import com.rest.dto.UpdateStatusRequest;
 import com.rest.entities.Order;
 import com.rest.repository.OrderRepository;
@@ -76,4 +77,19 @@ public class OrderController {
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }
+
+
+    @PutMapping("/{id}")
+    public Order updateOrder(
+            @PathVariable Long id,
+            @RequestBody UpdateOrderRequest req,
+            Authentication authentication) {
+
+        return service.updateOrder(
+                id,
+                req,
+                authentication.getName()
+        );
+    }
+
 }
