@@ -25,8 +25,10 @@ public class MenuController {
         this.repo = repo;
     }
 
+
+
     // 🔥 GET ALL MENU ITEMS
-    @GetMapping
+    @GetMapping("/menu")
     public List<MenuItem> getAllMenu(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
@@ -37,6 +39,14 @@ public class MenuController {
         return repo
                 .findAll(pageable)
                 .getContent();
+    }
+
+
+
+    // 🔥 GET ALL MENU ITEMS
+    @GetMapping("/allMenus")
+    public List<MenuItem> getAllMenuWithoutPagination() {
+        return repo.findAll();
     }
 
     // 🔥 ADD ITEM
