@@ -1,51 +1,73 @@
 package com.rest.security;
 
-
-import org.springframework.context.annotation.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.web.*;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
 
+    private final JwtFilter jwtFilter;
+
+    public SecurityConfig(JwtFilter jwtFilter) {
+        this.jwtFilter = jwtFilter;
+    }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http
+    ) throws Exception {
 
-        http.csrf(csrf -> csrf.disable());
+        return http
 
-        http.sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-        );
+                .csrf(csrf -> csrf.disable())
 
-        http.authorizeHttpRequests(auth -> auth
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        ))
 
-                // 🔥 Public APIs
-                .requestMatchers("/auth/**").permitAll()
+                .authorizeHttpRequests(auth -> auth
 
-                // 🔥 Role-based APIs
-                .requestMatchers("/menu/**").hasAnyAuthority("ADMIN", "STAFF")
-                .requestMatchers("/orders/**").hasAnyAuthority("ADMIN", "STAFF")
-                .requestMatchers("/users/**").hasAuthority("ADMIN")
+                        // Public Endpoints
+                        .requestMatchers("/auth/**")
+                        .permitAll()
 
-                .anyRequest().authenticated()
-        );
+                        // Admin Only
+                        .requestMatchers("/users/**")
+                        .hasAuthority("ADMIN")
 
-        http.addFilterBefore(new JwtFilter(),
-                UsernamePasswordAuthenticationFilter.class);
+                        // Admin + Staff
+                        .requestMatchers("/menu/**")
+                        .hasAnyAuthority("ADMIN", "STAFF")
 
-        return http.build();
+                        .requestMatchers("/orders/**")
+                        .hasAnyAuthority("ADMIN", "STAFF")
+
+                        // Everything else
+                        .anyRequest()
+                        .authenticated()
+                )
+
+                .addFilterBefore(
+                        jwtFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                )
+
+                .build();
     }
 
     @Bean
     public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration config
+            AuthenticationConfiguration configuration
     ) throws Exception {
-        return config.getAuthenticationManager();
+
+        return configuration.getAuthenticationManager();
     }
 }

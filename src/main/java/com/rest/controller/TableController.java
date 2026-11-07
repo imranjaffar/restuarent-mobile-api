@@ -31,7 +31,7 @@ public class TableController {
 
     // CREATE TABLE
 
-    @PostMapping("/create")
+    @PostMapping("/")
     public RestaurantTable create(
             @RequestBody CreateTableRequest request
     ){

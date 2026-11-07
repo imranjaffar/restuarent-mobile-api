@@ -16,9 +16,12 @@ import java.util.List;
 public class UserController {
 
     private final UserService service;
+    private final JwtUtil jwtUtil;
 
-    public UserController(UserService service) {
+
+    public UserController(UserService service, JwtUtil jwtUtil) {
         this.service = service;
+        this.jwtUtil = jwtUtil;
     }
 
     // 🔥 CREATE USER
@@ -61,7 +64,7 @@ public class UserController {
     @PostMapping("/change-password")
     public String changePassword(@RequestBody ChangePasswordRequest req,
                                  @RequestHeader("Authorization") String token) {
-        String username = JwtUtil.extractUsername(token.substring(7));
+        String username = jwtUtil.extractUsername(token.substring(7));
 
         return service.changePassword(username, req.oldPassword, req.newPassword);
     }

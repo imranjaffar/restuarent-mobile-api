@@ -1,62 +1,67 @@
 package com.rest.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
+@Component
 public class JwtUtil {
 
-    // 🔥 Secret Key (must be 32+ chars)
-    private static final String SECRET =
-            "mysecretkeymysecretkeymysecretkey123456";
+    private final Key signingKey;
 
-    // 🔥 Token Expiration (10 hours)
-    private static final long EXPIRATION =
-            1000 * 60 * 60 * 10;
+    private final long expiration;
 
-    // 🔥 Signing Key
-    private static final Key key =
-            Keys.hmacShaKeyFor(SECRET.getBytes());
+    public JwtUtil(
+            @Value("${jwt.secret}") String secret,
+            @Value("${jwt.expiration}") long expiration
+    ) {
 
-    // =========================================
-    // 🔐 Generate JWT Token
-    // =========================================
-    public static String generateToken(
+        this.signingKey = Keys.hmacShaKeyFor(
+                secret.getBytes(StandardCharsets.UTF_8)
+        );
+
+        this.expiration = expiration;
+    }
+
+    /**
+     * Generate JWT Token
+     */
+    public String generateToken(
             String username,
             String role
     ) {
 
+        Date now = new Date();
+
+        Date expiryDate = new Date(
+                now.getTime() + expiration
+        );
+
         return Jwts.builder()
-
                 .setSubject(username)
-
                 .claim("role", role)
-
-                .setIssuedAt(new Date())
-
-                .setExpiration(
-                        new Date(
-                                System.currentTimeMillis()
-                                        + EXPIRATION
-                        )
-                )
-
+                .setIssuedAt(now)
+                .setExpiration(expiryDate)
                 .signWith(
-                        key,
+                        signingKey,
                         SignatureAlgorithm.HS256
                 )
-
                 .compact();
     }
 
-    // =========================================
-    // 👤 Extract Username
-    // =========================================
-    public static String extractUsername(
+    /**
+     * Extract Username
+     */
+    public String extractUsername(
             String token
     ) {
 
@@ -64,10 +69,10 @@ public class JwtUtil {
                 .getSubject();
     }
 
-    // =========================================
-    // 👮 Extract Role
-    // =========================================
-    public static String extractRole(
+    /**
+     * Extract Role
+     */
+    public String extractRole(
             String token
     ) {
 
@@ -75,28 +80,24 @@ public class JwtUtil {
                 .get("role", String.class);
     }
 
-    // =========================================
-    // 📦 Extract All Claims
-    // =========================================
-    public static Claims extractAllClaims(
+    /**
+     * Extract All Claims
+     */
+    public Claims extractAllClaims(
             String token
     ) {
 
         return Jwts.parserBuilder()
-
-                .setSigningKey(key)
-
+                .setSigningKey(signingKey)
                 .build()
-
                 .parseClaimsJws(token)
-
                 .getBody();
     }
 
-    // =========================================
-    // ✅ Validate Token
-    // =========================================
-    public static boolean validate(
+    /**
+     * Validate Token
+     */
+    public boolean validate(
             String token
     ) {
 
@@ -106,16 +107,32 @@ public class JwtUtil {
 
             return true;
 
-        } catch (Exception e) {
+        } catch (JwtException | IllegalArgumentException ex) {
 
             return false;
         }
     }
 
-    // =========================================
-    // 🔑 Get Signing Key
-    // =========================================
-    public static Key getKey() {
-        return key;
+    /**
+     * Validate Token Against Username
+     */
+    public boolean validate(
+            String token,
+            String username
+    ) {
+
+        String tokenUsername =
+                extractUsername(token);
+
+        return tokenUsername.equals(username)
+                && validate(token);
+    }
+
+    /**
+     * Get Signing Key
+     */
+    public Key getSigningKey() {
+
+        return signingKey;
     }
 }

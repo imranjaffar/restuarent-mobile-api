@@ -5,6 +5,7 @@ import com.rest.entities.User;
 import com.rest.repository.UserRepository;
 import com.rest.security.JwtUtil;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -15,25 +16,32 @@ import java.util.Map;
 @CrossOrigin("*")
 public class AuthController {
 
-    private final UserRepository repo;
-    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public AuthController(UserRepository repo) {
-        this.repo = repo;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+
+    public AuthController(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtUtil jwtUtil
+    ) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
     }
-
     // 🔥 LOGIN
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody User req) {
 
-        User user = repo.findByUsername(req.getUsername())
+        User user = userRepository.findByUsername(req.getUsername())
                 .orElse(null);
 
         Map<String, Object> res = new HashMap<>();
 
-        if (user != null && encoder.matches(req.getPassword(), user.getPassword())) {
+        if (user != null && passwordEncoder.matches(req.getPassword(), user.getPassword())) {
 
-            String token = JwtUtil.generateToken(
+            String token = jwtUtil.generateToken(
                     user.getUsername(),
                     user.getRole()
             );
