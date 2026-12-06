@@ -33,16 +33,30 @@ public class DashboardController {
         LocalDateTime end = today.plusDays(1).atStartOfDay().minusNanos(1);
 
         long totalOrders =
-                orderRepo.countByOrderTimeBetween(start, end);
+                orderRepo.countByOrderTimeBetweenAndStatusNot(
+                        start,
+                        end,
+                        "CANCELLED"
+                );
 
         Double totalRevenue =
                 orderRepo.getRevenueBetween(start, end);
 
         long dineInCount =
-                orderRepo.countByTypeAndOrderTimeBetween("DINE_IN", start, end);
+                orderRepo.countByTypeAndOrderTimeBetweenAndStatusNot(
+                        "DINE_IN",
+                        start,
+                        end,
+                        "CANCELLED"
+                );
 
         long takeawayCount =
-                orderRepo.countByTypeAndOrderTimeBetween("TAKEAWAY", start, end);
+                orderRepo.countByTypeAndOrderTimeBetweenAndStatusNot(
+                        "TAKEAWAY",
+                        start,
+                        end,
+                        "CANCELLED"
+                );
 
 
 //        long dineInCount =

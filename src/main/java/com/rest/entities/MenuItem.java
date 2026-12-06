@@ -10,8 +10,12 @@ public class MenuItem {
     @Id
     @GeneratedValue
     private Long id;
+    private String code;
     private String name;
     private String category;
+    private String department;
+    private String subCategory;
+    private String taxCategory;
     private double price;
     private boolean available;
 
@@ -30,6 +34,14 @@ public class MenuItem {
         return name;
     }
 
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code;
+    }
+
     public void setName(String name) {
         this.name = name;
     }
@@ -40,6 +52,30 @@ public class MenuItem {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
+    }
+
+    public String getSubCategory() {
+        return subCategory;
+    }
+
+    public void setSubCategory(String subCategory) {
+        this.subCategory = subCategory;
+    }
+
+    public String getTaxCategory() {
+        return taxCategory;
+    }
+
+    public void setTaxCategory(String taxCategory) {
+        this.taxCategory = taxCategory;
     }
 
     public double getPrice() {

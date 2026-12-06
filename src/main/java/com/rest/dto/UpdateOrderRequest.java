@@ -12,4 +12,6 @@ public class UpdateOrderRequest {
     private Long tableId;
 
     private List<OrderItemRequest> items;
+
+    private String changeReason;
 }

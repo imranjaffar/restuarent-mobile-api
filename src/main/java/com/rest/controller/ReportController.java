@@ -1,6 +1,8 @@
 package com.rest.controller;
 
 import com.rest.dto.ReportResponse;
+import com.rest.dto.ReportDatasetResponse;
+import com.rest.service.DetailedReportService;
 import com.rest.service.ReportService;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,9 +14,14 @@ import java.time.LocalDate;
 public class ReportController {
 
     private final ReportService service;
+    private final DetailedReportService detailedReportService;
 
-    public ReportController(ReportService service) {
+    public ReportController(
+            ReportService service,
+            DetailedReportService detailedReportService
+    ) {
         this.service = service;
+        this.detailedReportService = detailedReportService;
     }
 
     @GetMapping
@@ -36,5 +43,14 @@ public class ReportController {
                 startDate,
                 endDate
         );
+    }
+
+    @GetMapping("/data")
+    public ReportDatasetResponse getDetailedReport(
+            @RequestParam String type,
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate
+    ) {
+        return detailedReportService.getReport(type, startDate, endDate);
     }
 }

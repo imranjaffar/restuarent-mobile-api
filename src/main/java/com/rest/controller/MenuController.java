@@ -1,7 +1,9 @@
 package com.rest.controller;
 
+import com.rest.dto.MenuOptionRequest;
 import com.rest.entities.MenuItem;
 import com.rest.repository.MenuItemRepository;
+import com.rest.service.MenuOptionService;
 import com.rest.service.MenuService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -18,11 +20,17 @@ public class MenuController {
     private final MenuService service;
 
     private final MenuItemRepository repo;
+    private final MenuOptionService menuOptionService;
 
 
-    public MenuController(MenuService service, MenuItemRepository repo) {
+    public MenuController(
+            MenuService service,
+            MenuItemRepository repo,
+            MenuOptionService menuOptionService
+    ) {
         this.service = service;
         this.repo = repo;
+        this.menuOptionService = menuOptionService;
     }
 
 
@@ -47,6 +55,46 @@ public class MenuController {
     @GetMapping("/allMenus")
     public List<MenuItem> getAllMenuWithoutPagination() {
         return repo.findAll();
+    }
+
+    @GetMapping("/search")
+    public List<MenuItem> searchMenu(@RequestParam(defaultValue = "") String query) {
+        return service.search(query);
+    }
+
+    @GetMapping("/department/{department}")
+    public List<MenuItem> getMenuByDepartment(@PathVariable String department) {
+        return service.getByDepartment(department);
+    }
+
+    @GetMapping("/options")
+    public List<String> getMenuOptions(@RequestParam String type) {
+        return menuOptionService.getOptions(type);
+    }
+
+    @PostMapping("/options")
+    public String addMenuOption(
+            @RequestParam String type,
+            @RequestBody MenuOptionRequest request
+    ) {
+        return menuOptionService.addOption(type, request.getName());
+    }
+
+    @PutMapping("/options")
+    public String renameMenuOption(
+            @RequestParam String type,
+            @RequestParam String oldName,
+            @RequestBody MenuOptionRequest request
+    ) {
+        return menuOptionService.renameOption(type, oldName, request.getName());
+    }
+
+    @DeleteMapping("/options")
+    public void deleteMenuOption(
+            @RequestParam String type,
+            @RequestParam String name
+    ) {
+        menuOptionService.deleteOption(type, name);
     }
 
     // 🔥 ADD ITEM

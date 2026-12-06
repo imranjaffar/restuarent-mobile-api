@@ -12,4 +12,6 @@ public class OrderItemRequest {
     private Double price;
 
     private Integer qty;
+
+    private String customization;
 }

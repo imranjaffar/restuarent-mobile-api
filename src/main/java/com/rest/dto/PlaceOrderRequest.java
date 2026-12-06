@@ -15,6 +15,7 @@ public class PlaceOrderRequest {
         public String name;
         public int qty;
         public double price;
+        public String customization;
     }
 
 }

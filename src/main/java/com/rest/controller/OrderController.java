@@ -1,10 +1,15 @@
 package com.rest.controller;
 
+import com.rest.dto.CancelOrderRequest;
+import com.rest.dto.DepartmentKotPrintResult;
 import com.rest.dto.PlaceOrderRequest;
+import com.rest.dto.SettleOrderRequest;
 import com.rest.dto.UpdateOrderRequest;
 import com.rest.dto.UpdateStatusRequest;
+
 import com.rest.entities.Order;
 import com.rest.repository.OrderRepository;
+import com.rest.service.DepartmentKotPrintingService;
 import com.rest.service.OrderService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -22,11 +27,17 @@ public class OrderController {
     private final OrderService service;
 
     private final OrderRepository orderRepo;
+    private final DepartmentKotPrintingService kotPrintingService;
 
 
-    public OrderController(OrderService service, OrderRepository orderRepo) {
+    public OrderController(
+            OrderService service,
+            OrderRepository orderRepo,
+            DepartmentKotPrintingService kotPrintingService
+    ) {
         this.service = service;
         this.orderRepo = orderRepo;
+        this.kotPrintingService = kotPrintingService;
     }
 
     @GetMapping
@@ -49,6 +60,17 @@ public class OrderController {
                 .getContent();
     }
 
+    @GetMapping("/kitchen")
+    public List<Order> getKitchenOrders() {
+        return service.getKitchenOrders();
+    }
+
+    @GetMapping("/table/{tableId}/active")
+    public List<Order> getActiveOrdersForTable(
+            @PathVariable Long tableId
+    ) {
+        return service.getActiveOrdersForTable(tableId);
+    }
 
     // 🔥 PLACE ORDER
     @PostMapping("/place")
@@ -65,11 +87,43 @@ public class OrderController {
         return service.getById(id);
     }
 
+    @PostMapping("/{id}/print-kot")
+    public List<DepartmentKotPrintResult> printKot(
+            @PathVariable Long id,
+            @RequestParam(required = false) String department,
+            @RequestParam(defaultValue = "false") boolean manual
+    ) {
+        return kotPrintingService.printOrder(id, department, manual);
+    }
+
     // 🔥 UPDATE STATUS
     @PostMapping("/status")
     public Order updateStatus(@RequestBody UpdateStatusRequest req, Authentication authentication) {
 
         return service.updateStatus(req.getId(), req.getStatus(),authentication.getName());
+    }
+
+    @PostMapping("/{id}/cancel")
+    public Order cancelOrder(
+            @PathVariable Long id,
+            @RequestBody CancelOrderRequest req,
+            Authentication authentication
+    ) {
+        return service.cancelOrder(id, req.getReason(), authentication.getName());
+    }
+
+    @PostMapping("/{id}/kitchen-acknowledge")
+    public void acknowledgeKitchenCancellation(@PathVariable Long id) {
+        service.acknowledgeKitchenCancellation(id);
+    }
+
+    @PostMapping("/{id}/settle")
+    public Order settleOrder(
+            @PathVariable Long id,
+            @RequestBody SettleOrderRequest req,
+            Authentication authentication
+    ) {
+        return service.settleOrder(id, req.getPaymentMethod(), authentication.getName());
     }
 
     // 🔥 DELETE

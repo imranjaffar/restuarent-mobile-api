@@ -2,6 +2,7 @@ package com.rest.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -42,6 +43,39 @@ public class SecurityConfig {
                         // Admin Only
                         .requestMatchers("/users/**")
                         .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/menu/options")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.PUT, "/menu/options")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.DELETE, "/menu/options")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/tax-categories/**")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.PUT, "/tax-categories/**")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.DELETE, "/tax-categories/**")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/department-printers/**")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.PUT, "/department-printers/**")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.DELETE, "/department-printers/**")
+                        .hasAuthority("ADMIN")
+
+                        .requestMatchers("/department-printers/**")
+                        .hasAnyAuthority("ADMIN", "STAFF")
+
+                        .requestMatchers("/tax-categories/**")
+                        .hasAnyAuthority("ADMIN", "STAFF")
 
                         // Admin + Staff
                         .requestMatchers("/menu/**")
